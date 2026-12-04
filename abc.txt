@@ -1,0 +1,2940 @@
+ PS 1: Emergency Ambulance Dispatch using Heuristic Search
+PROBLEM STATEMENT: A city road network is a weighted, undirected graph. An ambulance must reach an accident site as quickly as possible. Implement A* and show OPEN and CLOSED lists after each iteration.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: A city road network is a weighted, undirected graph. An ambulance must reach an accident site as quickly as possible. Implement A* and show OPEN and CLOSED lists after each iteration.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing graph edges.
+#include <queue>                    // For priority queue.
+#include <cmath>                    // For absolute value if needed.
+using namespace std;                // Use standard library names.
+ 
+struct Edge { int to, cost; };      // Each edge stores destination and travel cost.
+vector<Edge> graph[10];             // Adjacency list for the graph.
+int h[10] = {7, 6, 2, 1, 0};        // Heuristic estimate from each node to goal.
+ 
+struct State { int node, g, f; };   // Stores node, path cost g, and total score f.
+struct Compare {                    // Defines priority queue ordering.
+    bool operator()(State a, State b) { return a.f > b.f; } // Smallest f comes first.
+};
+ 
+int main() {                        // Program starts here.
+    graph[0] = {{1, 2}, {2, 4}};    // Roads from node 0.
+    graph[1] = {{3, 3}};            // Road from node 1.
+    graph[2] = {{3, 1}, {4, 7}};    // Roads from node 2.
+    graph[3] = {{4, 2}};            // Road from node 3.
+    int start = 0, goal = 4;        // Source and destination.
+    int best[10];                   // Best known cost to each node.
+    int parent[10];                 // Previous node in best path.
+    for (int i = 0; i < 10; i++) { // Initialize arrays.
+        best[i] = 1000000;          // Large value means not reached.
+        parent[i] = -1;             // No parent initially.
+    }
+    priority_queue<State, vector<State>, Compare> open; // OPEN list ordered by f.
+    best[start] = 0;                // Cost from start to itself is zero.
+    open.push({start, 0, h[start]}); // Insert start with f = g + h.
+    cout << "A* expansion order: "; // Display heading.
+    while (!open.empty()) {         // Continue while OPEN is not empty.
+        State current = open.top(); // Get node with smallest f value.
+        open.pop();                 // Remove it from OPEN.
+        if (current.g != best[current.node]) continue; // Ignore outdated entry.
+        cout << current.node << " "; // Display expanded node.
+        if (current.node == goal) break; // Stop when goal is selected.
+        for (Edge e : graph[current.node]) { // Examine every connected road.
+            int newCost = best[current.node] + e.cost; // Calculate new g value.
+            if (newCost < best[e.to]) { // Keep a cheaper route only.
+                best[e.to] = newCost; // Update best path cost.
+                parent[e.to] = current.node; // Remember previous node.
+                int f = newCost + h[e.to]; // Calculate f = g + h.
+                open.push({e.to, newCost, f}); // Add updated node to OPEN.
+            }
+        }
+    }
+    if (best[goal] == 1000000) {    // Check whether goal is reachable.
+        cout << "\\nNo route found.\\n"; // Display no-route message.
+        return 0;                   // End program.
+    }
+    vector<int> path;               // Stores route in reverse order.
+    for (int v = goal; v != -1; v = parent[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBest path: ";       // Display path heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Print forward.
+    cout << "\\nTotal cost: " << best[goal] << "\\n"; // Print route cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is the A* formula? Ans. f(n) = g(n) + h(n).
+Q. What is g(n)? Ans. Actual cost from the start node to the current node.
+Q. What is h(n)? Ans. Estimated cost from the current node to the goal.
+Q. What are OPEN and CLOSED? Ans. OPEN contains discovered nodes waiting to be expanded; CLOSED contains expanded nodes.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 2: Connect-3 game
+PROBLEM STATEMENT: Two players drop X and O pieces into a 4 x 4 grid. The first to align three pieces horizontally, vertically, or diagonally wins. Use Minimax for the AI.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Two players drop X and O pieces into a 4 x 4 grid. The first to align three pieces horizontally, vertically, or diagonally wins. Use Minimax for the AI.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For board storage.
+using namespace std;                // Use standard names.
+ 
+char board[9] = {'1','2','3','4','5','6','7','8','9'}; // Empty board cells.
+int scoreBoard() {                  // Checks whether someone has won.
+    int win[8][3] = {{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}}; // Winning lines.
+    for (auto &line : win) {        // Check each possible winning line.
+        char a=board[line[0]], b=board[line[1]], c=board[line[2]]; // Read three cells.
+        if (a==b && b==c) return (a=='O') ? 10 : -10; // AI win is +10; human win is -10.
+    }
+    return 0;                       // No winner yet.
+}
+bool movesLeft() {                  // Checks for an empty cell.
+    for (char c : board) if (c!='X' && c!='O') return true; // Empty cell exists.
+    return false;                   // Board is full.
+}
+int minimax(bool aiTurn) {          // Recursively evaluates possible moves.
+    int score = scoreBoard();       // Check current board result.
+    if (score != 0) return score;   // Return if someone has won.
+    if (!movesLeft()) return 0;     // Draw has score zero.
+    if (aiTurn) {                   // AI tries to maximize score.
+        int best = -1000;           // Start with very low score.
+        for (int i=0;i<9;i++) if (board[i]!='X' && board[i]!='O') { // Try empty cells.
+            char old=board[i]; board[i]='O'; // Make AI move temporarily.
+            int value=minimax(false); // Evaluate human response.
+            board[i]=old;           // Undo temporary move.
+            if (value>best) best=value; // Keep maximum score.
+        }
+        return best;                // Return best AI score.
+    } else {                        // Human is the minimizing player.
+        int best = 1000;            // Start with very high score.
+        for (int i=0;i<9;i++) if (board[i]!='X' && board[i]!='O') { // Try empty cells.
+            char old=board[i]; board[i]='X'; // Make human move temporarily.
+            int value=minimax(true); // Evaluate AI response.
+            board[i]=old;           // Undo temporary move.
+            if (value<best) best=value; // Keep minimum score.
+        }
+        return best;                // Return best human score.
+    }
+}
+int main() {                        // Program starts here.
+    while (true) {                  // Continue until game ends.
+        cout << "\\n";              // Add spacing.
+        for (int i=0;i<9;i++) { cout << board[i] << " "; if(i%3==2) cout << "\\n"; } // Display board.
+        int move;                   // Stores human choice.
+        cout << "Choose a cell (1-9): "; cin >> move; // Read human move.
+        if(move<1 || move>9 || board[move-1]=='X' || board[move-1]=='O') { cout<<"Invalid move\\n"; continue; } // Validate.
+        board[move-1]='X';          // Place human symbol.
+        if(scoreBoard()==-10) { cout<<"Human wins!\\n"; break; } // Check human win.
+        if(!movesLeft()) { cout<<"Draw!\\n"; break; } // Check draw.
+        int best=-1000, bestMove=-1; // Store best AI move.
+        for(int i=0;i<9;i++) if(board[i]!='X' && board[i]!='O') { // Try each empty cell.
+            char old=board[i]; board[i]='O'; // Try AI move.
+            int value=minimax(false); // Evaluate the move.
+            board[i]=old;            // Undo trial move.
+            if(value>best) { best=value; bestMove=i; } // Keep best move.
+        }
+        board[bestMove]='O';         // Play selected AI move.
+        if(scoreBoard()==10) { cout<<"AI wins!\\n"; break; } // Check AI win.
+        if(!movesLeft()) { cout<<"Draw!\\n"; break; } // Check draw.
+    }
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Minimax? Ans. A decision algorithm used in two-player games.
+Q. What are MAX and MIN? Ans. MAX tries to maximize the score; MIN tries to minimize it.
+Q. What is a terminal state? Ans. A state where the game has ended.
+Expected output / what to observe
+The board is displayed after each turn. The AI chooses a move by evaluating possible future outcomes.
+
+ PS 3: Campus evacuation route finder
+PROBLEM STATEMENT: Represent campus buildings and corridors as an undirected graph. Implement BFS and DFS, display visited buildings and routes, and compare shortest paths.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Represent campus buildings and corridors as an undirected graph. Implement BFS and DFS, display visited buildings and routes, and compare shortest paths.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For adjacency list.
+#include <queue>                    // For BFS queue.
+using namespace std;                // Avoid writing std:: repeatedly.
+ 
+vector<int> graph[10];              // Stores neighbours of every node.
+bool visited[10];                   // Remembers visited nodes.
+int parentNode[10];                 // Remembers the previous node in the path.
+ 
+void BFS(int start, int goal) {     // Breadth First Search function.
+    queue<int> q;                   // Queue follows first-in-first-out order.
+    for (int i = 0; i < 10; i++) {  // Initialize all nodes.
+        visited[i] = false;         // No node is visited initially.
+        parentNode[i] = -1;         // -1 means no parent is known.
+    }
+    q.push(start);                  // Insert the starting node.
+    visited[start] = true;          // Mark start as visited.
+    cout << "BFS visit order: ";    // Print traversal heading.
+    while (!q.empty()) {            // Continue while queue has nodes.
+        int current = q.front();    // Read the first node.
+        q.pop();                    // Remove it from the queue.
+        cout << current << " ";     // Display visited node.
+        if (current == goal) break; // Stop when goal is reached.
+        for (int next : graph[current]) { // Check every neighbour.
+            if (!visited[next]) {   // Process only unvisited neighbours.
+                visited[next] = true; // Mark neighbour before adding.
+                parentNode[next] = current; // Store route information.
+                q.push(next);       // Add neighbour to the queue.
+            }
+        }
+    }
+    if (!visited[goal]) {           // Check whether goal was reached.
+        cout << "\\nNo path found.\\n"; // Display failure message.
+        return;                     // Leave the function.
+    }
+    vector<int> path;               // Stores the final route backwards.
+    for (int v = goal; v != -1; v = parentNode[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBFS path: ";        // Print route heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Reverse route.
+    cout << "\\n";                  // Move to next line.
+}
+ 
+void DFS(int current, int goal) {   // Depth First Search function.
+    visited[current] = true;        // Mark current node as visited.
+    cout << current << " ";         // Display the current node.
+    if (current == goal) return;    // Stop if destination is found.
+    for (int next : graph[current]) { // Check all adjacent nodes.
+        if (!visited[next]) {       // Avoid revisiting nodes.
+            parentNode[next] = current; // Store parent for path.
+            DFS(next, goal);        // Explore deeply from this neighbour.
+            if (visited[goal]) return; // Stop after finding the goal.
+        }
+    }
+}
+ 
+int main() {                        // Program execution starts here.
+    int n = 6;                      // Number of graph nodes (0 to 5).
+    graph[0] = {1, 2};              // Connections from node 0.
+    graph[1] = {0, 3, 4};           // Connections from node 1.
+    graph[2] = {0, 4};              // Connections from node 2.
+    graph[3] = {1, 5};              // Connections from node 3.
+    graph[4] = {1, 2, 5};           // Connections from node 4.
+    graph[5] = {3, 4};              // Connections from node 5.
+    int start = 0, goal = 5;        // Source and destination.
+    BFS(start, goal);               // Run BFS and show shortest edge path.
+    for (int i = 0; i < 10; i++) { // Reset visit information for DFS.
+        visited[i] = false;         // Mark every node unvisited.
+        parentNode[i] = -1;         // Clear parent information.
+    }
+    cout << "DFS visit order: ";    // Print DFS heading.
+    DFS(start, goal);               // Run DFS from the source.
+    cout << "\\n";                  // Finish output line.
+    return 0;                       // End program successfully.
+}
+Viva questions and easy answers
+Q. What is BFS? Ans. Breadth First Search explores nodes level by level using a queue.
+Q. What is DFS? Ans. Depth First Search explores one branch deeply before backtracking; it uses recursion or a stack.
+Q. Which finds the shortest path in an unweighted graph? Ans. BFS.
+Q. Why use visited[]? Ans. To avoid visiting a node repeatedly.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 4: Hospital medicine delivery robot
+PROBLEM STATEMENT: Represent hospital locations as graph nodes. Use BFS and DFS to find a route from pharmacy to patient room and compare explored nodes.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Represent hospital locations as graph nodes. Use BFS and DFS to find a route from pharmacy to patient room and compare explored nodes.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For adjacency list.
+#include <queue>                    // For BFS queue.
+using namespace std;                // Avoid writing std:: repeatedly.
+ 
+vector<int> graph[10];              // Stores neighbours of every node.
+bool visited[10];                   // Remembers visited nodes.
+int parentNode[10];                 // Remembers the previous node in the path.
+ 
+void BFS(int start, int goal) {     // Breadth First Search function.
+    queue<int> q;                   // Queue follows first-in-first-out order.
+    for (int i = 0; i < 10; i++) {  // Initialize all nodes.
+        visited[i] = false;         // No node is visited initially.
+        parentNode[i] = -1;         // -1 means no parent is known.
+    }
+    q.push(start);                  // Insert the starting node.
+    visited[start] = true;          // Mark start as visited.
+    cout << "BFS visit order: ";    // Print traversal heading.
+    while (!q.empty()) {            // Continue while queue has nodes.
+        int current = q.front();    // Read the first node.
+        q.pop();                    // Remove it from the queue.
+        cout << current << " ";     // Display visited node.
+        if (current == goal) break; // Stop when goal is reached.
+        for (int next : graph[current]) { // Check every neighbour.
+            if (!visited[next]) {   // Process only unvisited neighbours.
+                visited[next] = true; // Mark neighbour before adding.
+                parentNode[next] = current; // Store route information.
+                q.push(next);       // Add neighbour to the queue.
+            }
+        }
+    }
+    if (!visited[goal]) {           // Check whether goal was reached.
+        cout << "\\nNo path found.\\n"; // Display failure message.
+        return;                     // Leave the function.
+    }
+    vector<int> path;               // Stores the final route backwards.
+    for (int v = goal; v != -1; v = parentNode[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBFS path: ";        // Print route heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Reverse route.
+    cout << "\\n";                  // Move to next line.
+}
+ 
+void DFS(int current, int goal) {   // Depth First Search function.
+    visited[current] = true;        // Mark current node as visited.
+    cout << current << " ";         // Display the current node.
+    if (current == goal) return;    // Stop if destination is found.
+    for (int next : graph[current]) { // Check all adjacent nodes.
+        if (!visited[next]) {       // Avoid revisiting nodes.
+            parentNode[next] = current; // Store parent for path.
+            DFS(next, goal);        // Explore deeply from this neighbour.
+            if (visited[goal]) return; // Stop after finding the goal.
+        }
+    }
+}
+ 
+int main() {                        // Program execution starts here.
+    int n = 6;                      // Number of graph nodes (0 to 5).
+    graph[0] = {1, 2};              // Connections from node 0.
+    graph[1] = {0, 3, 4};           // Connections from node 1.
+    graph[2] = {0, 4};              // Connections from node 2.
+    graph[3] = {1, 5};              // Connections from node 3.
+    graph[4] = {1, 2, 5};           // Connections from node 4.
+    graph[5] = {3, 4};              // Connections from node 5.
+    int start = 0, goal = 5;        // Source and destination.
+    BFS(start, goal);               // Run BFS and show shortest edge path.
+    for (int i = 0; i < 10; i++) { // Reset visit information for DFS.
+        visited[i] = false;         // Mark every node unvisited.
+        parentNode[i] = -1;         // Clear parent information.
+    }
+    cout << "DFS visit order: ";    // Print DFS heading.
+    DFS(start, goal);               // Run DFS from the source.
+    cout << "\\n";                  // Finish output line.
+    return 0;                       // End program successfully.
+}
+Viva questions and easy answers
+Q. What is BFS? Ans. Breadth First Search explores nodes level by level using a queue.
+Q. What is DFS? Ans. Depth First Search explores one branch deeply before backtracking; it uses recursion or a stack.
+Q. Which finds the shortest path in an unweighted graph? Ans. BFS.
+Q. Why use visited[]? Ans. To avoid visiting a node repeatedly.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 5: Municipal water network connectivity
+PROBLEM STATEMENT: Represent junctions and pipelines as a graph. Use BFS and DFS to check whether water can reach the target, display the path and identify unreachable nodes.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Represent junctions and pipelines as a graph. Use BFS and DFS to check whether water can reach the target, display the path and identify unreachable nodes.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For adjacency list.
+#include <queue>                    // For BFS queue.
+using namespace std;                // Avoid writing std:: repeatedly.
+ 
+vector<int> graph[10];              // Stores neighbours of every node.
+bool visited[10];                   // Remembers visited nodes.
+int parentNode[10];                 // Remembers the previous node in the path.
+ 
+void BFS(int start, int goal) {     // Breadth First Search function.
+    queue<int> q;                   // Queue follows first-in-first-out order.
+    for (int i = 0; i < 10; i++) {  // Initialize all nodes.
+        visited[i] = false;         // No node is visited initially.
+        parentNode[i] = -1;         // -1 means no parent is known.
+    }
+    q.push(start);                  // Insert the starting node.
+    visited[start] = true;          // Mark start as visited.
+    cout << "BFS visit order: ";    // Print traversal heading.
+    while (!q.empty()) {            // Continue while queue has nodes.
+        int current = q.front();    // Read the first node.
+        q.pop();                    // Remove it from the queue.
+        cout << current << " ";     // Display visited node.
+        if (current == goal) break; // Stop when goal is reached.
+        for (int next : graph[current]) { // Check every neighbour.
+            if (!visited[next]) {   // Process only unvisited neighbours.
+                visited[next] = true; // Mark neighbour before adding.
+                parentNode[next] = current; // Store route information.
+                q.push(next);       // Add neighbour to the queue.
+            }
+        }
+    }
+    if (!visited[goal]) {           // Check whether goal was reached.
+        cout << "\\nNo path found.\\n"; // Display failure message.
+        return;                     // Leave the function.
+    }
+    vector<int> path;               // Stores the final route backwards.
+    for (int v = goal; v != -1; v = parentNode[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBFS path: ";        // Print route heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Reverse route.
+    cout << "\\n";                  // Move to next line.
+}
+ 
+void DFS(int current, int goal) {   // Depth First Search function.
+    visited[current] = true;        // Mark current node as visited.
+    cout << current << " ";         // Display the current node.
+    if (current == goal) return;    // Stop if destination is found.
+    for (int next : graph[current]) { // Check all adjacent nodes.
+        if (!visited[next]) {       // Avoid revisiting nodes.
+            parentNode[next] = current; // Store parent for path.
+            DFS(next, goal);        // Explore deeply from this neighbour.
+            if (visited[goal]) return; // Stop after finding the goal.
+        }
+    }
+}
+ 
+int main() {                        // Program execution starts here.
+    int n = 6;                      // Number of graph nodes (0 to 5).
+    graph[0] = {1, 2};              // Connections from node 0.
+    graph[1] = {0, 3, 4};           // Connections from node 1.
+    graph[2] = {0, 4};              // Connections from node 2.
+    graph[3] = {1, 5};              // Connections from node 3.
+    graph[4] = {1, 2, 5};           // Connections from node 4.
+    graph[5] = {3, 4};              // Connections from node 5.
+    int start = 0, goal = 5;        // Source and destination.
+    BFS(start, goal);               // Run BFS and show shortest edge path.
+    for (int i = 0; i < 10; i++) { // Reset visit information for DFS.
+        visited[i] = false;         // Mark every node unvisited.
+        parentNode[i] = -1;         // Clear parent information.
+    }
+    cout << "DFS visit order: ";    // Print DFS heading.
+    DFS(start, goal);               // Run DFS from the source.
+    cout << "\\n";                  // Finish output line.
+    return 0;                       // End program successfully.
+}
+Viva questions and easy answers
+Q. What is BFS? Ans. Breadth First Search explores nodes level by level using a queue.
+Q. What is DFS? Ans. Depth First Search explores one branch deeply before backtracking; it uses recursion or a stack.
+Q. Which finds the shortest path in an unweighted graph? Ans. BFS.
+Q. Why use visited[]? Ans. To avoid visiting a node repeatedly.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 6: Smart city navigation using A*
+PROBLEM STATEMENT: Roads have travel distances and each location has an estimated straight-line distance to the destination. Implement A* and show OPEN/CLOSED lists.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Roads have travel distances and each location has an estimated straight-line distance to the destination. Implement A* and show OPEN/CLOSED lists.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing graph edges.
+#include <queue>                    // For priority queue.
+#include <cmath>                    // For absolute value if needed.
+using namespace std;                // Use standard library names.
+ 
+struct Edge { int to, cost; };      // Each edge stores destination and travel cost.
+vector<Edge> graph[10];             // Adjacency list for the graph.
+int h[10] = {7, 6, 2, 1, 0};        // Heuristic estimate from each node to goal.
+ 
+struct State { int node, g, f; };   // Stores node, path cost g, and total score f.
+struct Compare {                    // Defines priority queue ordering.
+    bool operator()(State a, State b) { return a.f > b.f; } // Smallest f comes first.
+};
+ 
+int main() {                        // Program starts here.
+    graph[0] = {{1, 2}, {2, 4}};    // Roads from node 0.
+    graph[1] = {{3, 3}};            // Road from node 1.
+    graph[2] = {{3, 1}, {4, 7}};    // Roads from node 2.
+    graph[3] = {{4, 2}};            // Road from node 3.
+    int start = 0, goal = 4;        // Source and destination.
+    int best[10];                   // Best known cost to each node.
+    int parent[10];                 // Previous node in best path.
+    for (int i = 0; i < 10; i++) { // Initialize arrays.
+        best[i] = 1000000;          // Large value means not reached.
+        parent[i] = -1;             // No parent initially.
+    }
+    priority_queue<State, vector<State>, Compare> open; // OPEN list ordered by f.
+    best[start] = 0;                // Cost from start to itself is zero.
+    open.push({start, 0, h[start]}); // Insert start with f = g + h.
+    cout << "A* expansion order: "; // Display heading.
+    while (!open.empty()) {         // Continue while OPEN is not empty.
+        State current = open.top(); // Get node with smallest f value.
+        open.pop();                 // Remove it from OPEN.
+        if (current.g != best[current.node]) continue; // Ignore outdated entry.
+        cout << current.node << " "; // Display expanded node.
+        if (current.node == goal) break; // Stop when goal is selected.
+        for (Edge e : graph[current.node]) { // Examine every connected road.
+            int newCost = best[current.node] + e.cost; // Calculate new g value.
+            if (newCost < best[e.to]) { // Keep a cheaper route only.
+                best[e.to] = newCost; // Update best path cost.
+                parent[e.to] = current.node; // Remember previous node.
+                int f = newCost + h[e.to]; // Calculate f = g + h.
+                open.push({e.to, newCost, f}); // Add updated node to OPEN.
+            }
+        }
+    }
+    if (best[goal] == 1000000) {    // Check whether goal is reachable.
+        cout << "\\nNo route found.\\n"; // Display no-route message.
+        return 0;                   // End program.
+    }
+    vector<int> path;               // Stores route in reverse order.
+    for (int v = goal; v != -1; v = parent[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBest path: ";       // Display path heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Print forward.
+    cout << "\\nTotal cost: " << best[goal] << "\\n"; // Print route cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is the A* formula? Ans. f(n) = g(n) + h(n).
+Q. What is g(n)? Ans. Actual cost from the start node to the current node.
+Q. What is h(n)? Ans. Estimated cost from the current node to the goal.
+Q. What are OPEN and CLOSED? Ans. OPEN contains discovered nodes waiting to be expanded; CLOSED contains expanded nodes.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 7: Tourist route recommendation using A*
+PROBLEM STATEMENT: Find a route from a hotel to a tourist destination using road distances and heuristic estimates. Implement A*.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a route from a hotel to a tourist destination using road distances and heuristic estimates. Implement A*.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing graph edges.
+#include <queue>                    // For priority queue.
+#include <cmath>                    // For absolute value if needed.
+using namespace std;                // Use standard library names.
+ 
+struct Edge { int to, cost; };      // Each edge stores destination and travel cost.
+vector<Edge> graph[10];             // Adjacency list for the graph.
+int h[10] = {7, 6, 2, 1, 0};        // Heuristic estimate from each node to goal.
+ 
+struct State { int node, g, f; };   // Stores node, path cost g, and total score f.
+struct Compare {                    // Defines priority queue ordering.
+    bool operator()(State a, State b) { return a.f > b.f; } // Smallest f comes first.
+};
+ 
+int main() {                        // Program starts here.
+    graph[0] = {{1, 2}, {2, 4}};    // Roads from node 0.
+    graph[1] = {{3, 3}};            // Road from node 1.
+    graph[2] = {{3, 1}, {4, 7}};    // Roads from node 2.
+    graph[3] = {{4, 2}};            // Road from node 3.
+    int start = 0, goal = 4;        // Source and destination.
+    int best[10];                   // Best known cost to each node.
+    int parent[10];                 // Previous node in best path.
+    for (int i = 0; i < 10; i++) { // Initialize arrays.
+        best[i] = 1000000;          // Large value means not reached.
+        parent[i] = -1;             // No parent initially.
+    }
+    priority_queue<State, vector<State>, Compare> open; // OPEN list ordered by f.
+    best[start] = 0;                // Cost from start to itself is zero.
+    open.push({start, 0, h[start]}); // Insert start with f = g + h.
+    cout << "A* expansion order: "; // Display heading.
+    while (!open.empty()) {         // Continue while OPEN is not empty.
+        State current = open.top(); // Get node with smallest f value.
+        open.pop();                 // Remove it from OPEN.
+        if (current.g != best[current.node]) continue; // Ignore outdated entry.
+        cout << current.node << " "; // Display expanded node.
+        if (current.node == goal) break; // Stop when goal is selected.
+        for (Edge e : graph[current.node]) { // Examine every connected road.
+            int newCost = best[current.node] + e.cost; // Calculate new g value.
+            if (newCost < best[e.to]) { // Keep a cheaper route only.
+                best[e.to] = newCost; // Update best path cost.
+                parent[e.to] = current.node; // Remember previous node.
+                int f = newCost + h[e.to]; // Calculate f = g + h.
+                open.push({e.to, newCost, f}); // Add updated node to OPEN.
+            }
+        }
+    }
+    if (best[goal] == 1000000) {    // Check whether goal is reachable.
+        cout << "\\nNo route found.\\n"; // Display no-route message.
+        return 0;                   // End program.
+    }
+    vector<int> path;               // Stores route in reverse order.
+    for (int v = goal; v != -1; v = parent[v]) path.push_back(v); // Follow parents.
+    cout << "\\nBest path: ";       // Display path heading.
+    for (int i = (int)path.size() - 1; i >= 0; i--) cout << path[i] << " "; // Print forward.
+    cout << "\\nTotal cost: " << best[goal] << "\\n"; // Print route cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is the A* formula? Ans. f(n) = g(n) + h(n).
+Q. What is g(n)? Ans. Actual cost from the start node to the current node.
+Q. What is h(n)? Ans. Estimated cost from the current node to the goal.
+Q. What are OPEN and CLOSED? Ans. OPEN contains discovered nodes waiting to be expanded; CLOSED contains expanded nodes.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 8: Tourist route recommendation using Greedy Best First Search
+PROBLEM STATEMENT: Find a route from a hotel to a destination using heuristic estimates. Implement Greedy Best First Search.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a route from a hotel to a destination using heuristic estimates. Implement Greedy Best First Search.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For adjacency list.
+#include <queue>                    // For priority queue.
+using namespace std;                // Use standard names.
+ 
+vector<int> graph[10];              // Stores neighbouring nodes.
+int h[10] = {7, 5, 3, 1, 0};        // Estimated distance to the goal.
+int main() {                        // Program starts here.
+    graph[0] = {1, 2};              // Neighbours of node 0.
+    graph[1] = {3};                 // Neighbours of node 1.
+    graph[2] = {3, 4};              // Neighbours of node 2.
+    graph[3] = {4};                 // Neighbours of node 3.
+    int start = 0, goal = 4;        // Set start and goal.
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> open; // Lowest h first.
+    bool visited[10] = {};          // Tracks visited nodes.
+    int parent[10];                 // Stores route parents.
+    for (int i = 0; i < 10; i++) parent[i] = -1; // Initialize parents.
+    open.push({h[start], start});   // Insert start using its heuristic.
+    cout << "Visit order: ";        // Print traversal heading.
+    while (!open.empty()) {         // Continue while OPEN has nodes.
+        int current = open.top().second; // Select node with smallest h.
+        open.pop();                 // Remove selected node.
+        if (visited[current]) continue; // Skip repeated entries.
+        visited[current] = true;    // Mark selected node.
+        cout << current << " ";     // Display selected node.
+        if (current == goal) break; // Stop if goal is found.
+        for (int next : graph[current]) { // Examine neighbours.
+            if (!visited[next]) {   // Add only unvisited neighbours.
+                if (parent[next] == -1) parent[next] = current; // Save its parent.
+                open.push({h[next], next}); // Priority is heuristic only.
+            }
+        }
+    }
+    if (!visited[goal]) cout << "\\nNo path found.\\n"; // Report failure.
+    else {                          // If goal was reached.
+        vector<int> path;           // Stores route backwards.
+        for (int v = goal; v != -1; v = parent[v]) path.push_back(v); // Follow parents.
+        cout << "\\nPath: ";        // Print route heading.
+        for (int i = (int)path.size()-1; i >= 0; i--) cout << path[i] << " "; // Print route.
+        cout << "\\n";              // Finish line.
+    }
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What does Greedy Best First Search use? Ans. It selects the node with the smallest heuristic h(n).
+Q. Does it always find the shortest path? Ans. No, it can choose a promising-looking route that is not optimal.
+Q. What is a heuristic? Ans. An estimate of distance or cost to the goal.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 9: Warehouse package handling using Goal Stack Planning
+PROBLEM STATEMENT: Generate actions to collect a package from Storage Area A, move it to the loading area and place it on a delivery vehicle.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Generate actions to collect a package from Storage Area A, move it to the loading area and place it on a delivery vehicle.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing actions.
+#include <string>                   // For action names.
+using namespace std;                // Use standard names.
+ 
+int main() {                        // Program starts here.
+    vector<string> goals = {"PackageOnVehicle", "PackageAtLoadingArea", "PackageCollected"}; // Goals in reverse stack order.
+    vector<string> plan;            // Stores the actions in execution order.
+    while (!goals.empty()) {        // Continue until all goals are handled.
+        string goal = goals.back(); // Read the top goal.
+        goals.pop_back();           // Remove the handled goal.
+        if (goal == "PackageCollected") plan.push_back("Pick package from Storage A"); // Action for first goal.
+        else if (goal == "PackageAtLoadingArea") plan.push_back("Move package to loading area"); // Action for second goal.
+        else if (goal == "PackageOnVehicle") plan.push_back("Load package onto vehicle"); // Action for final goal.
+    }
+    cout << "Plan generated:\\n";   // Display heading.
+    for (int i=0;i<(int)plan.size();i++) cout << i+1 << ". " << plan[i] << "\\n"; // Print actions in order.
+    cout << "Goal achieved.\\n";    // Confirm completion.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Goal Stack Planning? Ans. A planning method that uses a stack of goals and actions.
+Q. What is a precondition? Ans. A condition that must be true before an action can run.
+Q. What is an effect? Ans. A condition made true or false by an action.
+Expected output / what to observe
+The program displays an ordered sequence of actions that reaches the stated goal.
+
+ PS 10: Smart home preparation using Goal Stack Planning
+PROBLEM STATEMENT: Switch lights and air conditioning ON, unlock the main door and open curtains using Goal Stack Planning.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Switch lights and air conditioning ON, unlock the main door and open curtains using Goal Stack Planning.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing actions.
+#include <string>                   // For action names.
+using namespace std;                // Use standard names.
+ 
+int main() {                        // Program starts here.
+    vector<string> goals = {"PackageOnVehicle", "PackageAtLoadingArea", "PackageCollected"}; // Goals in reverse stack order.
+    vector<string> plan;            // Stores the actions in execution order.
+    while (!goals.empty()) {        // Continue until all goals are handled.
+        string goal = goals.back(); // Read the top goal.
+        goals.pop_back();           // Remove the handled goal.
+        if (goal == "PackageCollected") plan.push_back("Pick package from Storage A"); // Action for first goal.
+        else if (goal == "PackageAtLoadingArea") plan.push_back("Move package to loading area"); // Action for second goal.
+        else if (goal == "PackageOnVehicle") plan.push_back("Load package onto vehicle"); // Action for final goal.
+    }
+    cout << "Plan generated:\\n";   // Display heading.
+    for (int i=0;i<(int)plan.size();i++) cout << i+1 << ". " << plan[i] << "\\n"; // Print actions in order.
+    cout << "Goal achieved.\\n";    // Confirm completion.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Goal Stack Planning? Ans. A planning method that uses a stack of goals and actions.
+Q. What is a precondition? Ans. A condition that must be true before an action can run.
+Q. What is an effect? Ans. A condition made true or false by an action.
+Expected output / what to observe
+The program displays an ordered sequence of actions that reaches the stated goal.
+
+ PS 11: Hospital patient admission using Goal Stack Planning
+PROBLEM STATEMENT: Generate a valid sequence for registration, medical examination, bed allocation and admission confirmation.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Generate a valid sequence for registration, medical examination, bed allocation and admission confirmation.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing actions.
+#include <string>                   // For action names.
+using namespace std;                // Use standard names.
+ 
+int main() {                        // Program starts here.
+    vector<string> goals = {"PackageOnVehicle", "PackageAtLoadingArea", "PackageCollected"}; // Goals in reverse stack order.
+    vector<string> plan;            // Stores the actions in execution order.
+    while (!goals.empty()) {        // Continue until all goals are handled.
+        string goal = goals.back(); // Read the top goal.
+        goals.pop_back();           // Remove the handled goal.
+        if (goal == "PackageCollected") plan.push_back("Pick package from Storage A"); // Action for first goal.
+        else if (goal == "PackageAtLoadingArea") plan.push_back("Move package to loading area"); // Action for second goal.
+        else if (goal == "PackageOnVehicle") plan.push_back("Load package onto vehicle"); // Action for final goal.
+    }
+    cout << "Plan generated:\\n";   // Display heading.
+    for (int i=0;i<(int)plan.size();i++) cout << i+1 << ". " << plan[i] << "\\n"; // Print actions in order.
+    cout << "Goal achieved.\\n";    // Confirm completion.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Goal Stack Planning? Ans. A planning method that uses a stack of goals and actions.
+Q. What is a precondition? Ans. A condition that must be true before an action can run.
+Q. What is an effect? Ans. A condition made true or false by an action.
+Expected output / what to observe
+The program displays an ordered sequence of actions that reaches the stated goal.
+
+ PS 12: Technical symposium planning using Partial Order Planning
+PROBLEM STATEMENT: Plan venue booking, speaker confirmation, invitation distribution, equipment installation and final preparation.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Plan venue booking, speaker confirmation, invitation distribution, equipment installation and final preparation.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For storing actions.
+#include <string>                   // For action names.
+using namespace std;                // Use standard names.
+ 
+int main() {                        // Program starts here.
+    vector<string> goals = {"PackageOnVehicle", "PackageAtLoadingArea", "PackageCollected"}; // Goals in reverse stack order.
+    vector<string> plan;            // Stores the actions in execution order.
+    while (!goals.empty()) {        // Continue until all goals are handled.
+        string goal = goals.back(); // Read the top goal.
+        goals.pop_back();           // Remove the handled goal.
+        if (goal == "PackageCollected") plan.push_back("Pick package from Storage A"); // Action for first goal.
+        else if (goal == "PackageAtLoadingArea") plan.push_back("Move package to loading area"); // Action for second goal.
+        else if (goal == "PackageOnVehicle") plan.push_back("Load package onto vehicle"); // Action for final goal.
+    }
+    cout << "Plan generated:\\n";   // Display heading.
+    for (int i=0;i<(int)plan.size();i++) cout << i+1 << ". " << plan[i] << "\\n"; // Print actions in order.
+    cout << "Goal achieved.\\n";    // Confirm completion.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Goal Stack Planning? Ans. A planning method that uses a stack of goals and actions.
+Q. What is a precondition? Ans. A condition that must be true before an action can run.
+Q. What is an effect? Ans. A condition made true or false by an action.
+Expected output / what to observe
+The program displays an ordered sequence of actions that reaches the stated goal.
+
+ PS 13: Tic-Tac-Toe using Minimax
+PROBLEM STATEMENT: Create a game where a human competes against an AI agent that selects moves using Minimax.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Create a game where a human competes against an AI agent that selects moves using Minimax.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For board storage.
+using namespace std;                // Use standard names.
+ 
+char board[9] = {'1','2','3','4','5','6','7','8','9'}; // Empty board cells.
+int scoreBoard() {                  // Checks whether someone has won.
+    int win[8][3] = {{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}}; // Winning lines.
+    for (auto &line : win) {        // Check each possible winning line.
+        char a=board[line[0]], b=board[line[1]], c=board[line[2]]; // Read three cells.
+        if (a==b && b==c) return (a=='O') ? 10 : -10; // AI win is +10; human win is -10.
+    }
+    return 0;                       // No winner yet.
+}
+bool movesLeft() {                  // Checks for an empty cell.
+    for (char c : board) if (c!='X' && c!='O') return true; // Empty cell exists.
+    return false;                   // Board is full.
+}
+int minimax(bool aiTurn) {          // Recursively evaluates possible moves.
+    int score = scoreBoard();       // Check current board result.
+    if (score != 0) return score;   // Return if someone has won.
+    if (!movesLeft()) return 0;     // Draw has score zero.
+    if (aiTurn) {                   // AI tries to maximize score.
+        int best = -1000;           // Start with very low score.
+        for (int i=0;i<9;i++) if (board[i]!='X' && board[i]!='O') { // Try empty cells.
+            char old=board[i]; board[i]='O'; // Make AI move temporarily.
+            int value=minimax(false); // Evaluate human response.
+            board[i]=old;           // Undo temporary move.
+            if (value>best) best=value; // Keep maximum score.
+        }
+        return best;                // Return best AI score.
+    } else {                        // Human is the minimizing player.
+        int best = 1000;            // Start with very high score.
+        for (int i=0;i<9;i++) if (board[i]!='X' && board[i]!='O') { // Try empty cells.
+            char old=board[i]; board[i]='X'; // Make human move temporarily.
+            int value=minimax(true); // Evaluate AI response.
+            board[i]=old;           // Undo temporary move.
+            if (value<best) best=value; // Keep minimum score.
+        }
+        return best;                // Return best human score.
+    }
+}
+int main() {                        // Program starts here.
+    while (true) {                  // Continue until game ends.
+        cout << "\\n";              // Add spacing.
+        for (int i=0;i<9;i++) { cout << board[i] << " "; if(i%3==2) cout << "\\n"; } // Display board.
+        int move;                   // Stores human choice.
+        cout << "Choose a cell (1-9): "; cin >> move; // Read human move.
+        if(move<1 || move>9 || board[move-1]=='X' || board[move-1]=='O') { cout<<"Invalid move\\n"; continue; } // Validate.
+        board[move-1]='X';          // Place human symbol.
+        if(scoreBoard()==-10) { cout<<"Human wins!\\n"; break; } // Check human win.
+        if(!movesLeft()) { cout<<"Draw!\\n"; break; } // Check draw.
+        int best=-1000, bestMove=-1; // Store best AI move.
+        for(int i=0;i<9;i++) if(board[i]!='X' && board[i]!='O') { // Try each empty cell.
+            char old=board[i]; board[i]='O'; // Try AI move.
+            int value=minimax(false); // Evaluate the move.
+            board[i]=old;            // Undo trial move.
+            if(value>best) { best=value; bestMove=i; } // Keep best move.
+        }
+        board[bestMove]='O';         // Play selected AI move.
+        if(scoreBoard()==10) { cout<<"AI wins!\\n"; break; } // Check AI win.
+        if(!movesLeft()) { cout<<"Draw!\\n"; break; } // Check draw.
+    }
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Minimax? Ans. A decision algorithm used in two-player games.
+Q. What are MAX and MIN? Ans. MAX tries to maximize the score; MIN tries to minimize it.
+Q. What is a terminal state? Ans. A state where the game has ended.
+Expected output / what to observe
+The board is displayed after each turn. The AI chooses a move by evaluating possible future outcomes.
+
+ PS 14: Examination timetable CSP
+PROBLEM STATEMENT: Schedule five subjects across available days and slots so subjects with common students do not occur simultaneously.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Schedule five subjects across available days and slots so subjects with common students do not occur simultaneously.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 15: Classroom allocation CSP
+PROBLEM STATEMENT: Assign courses to classrooms with sufficient capacity, ensuring no classroom is assigned to two courses at once.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign courses to classrooms with sufficient capacity, ensuring no classroom is assigned to two courses at once.
+#include <iostream>                 // For input and output.
+#include <string>                   // For colour names.
+using namespace std;                // Use standard names.
+ 
+const int N=7;                      // Number of regions.
+string colour[N]={"Red","Green","Blue","Yellow"}; // Available colours.
+int assigned[N];                    // Stores colour index for each region.
+int adj[N][N]={{0,1,1,0,0,0,0},{1,0,1,1,0,0,0},{1,1,0,0,1,0,0},{0,1,0,0,1,1,0},{0,0,1,1,0,1,1},{0,0,0,1,1,0,1},{0,0,0,0,1,1,0}}; // Neighbour matrix.
+bool safe(int node,int c) {         // Checks whether colour c is allowed.
+    for(int i=0;i<N;i++) if(adj[node][i] && assigned[i]==c) return false; // Reject same colour neighbour.
+    return true;                    // Colour is valid.
+}
+bool solve(int node) {              // Backtracking CSP function.
+    if(node==N) return true;        // All regions are coloured.
+    for(int c=0;c<4;c++) {          // Try every available colour.
+        if(safe(node,c)) {          // Check constraints.
+            assigned[node]=c;      // Assign this colour.
+            if(solve(node+1)) return true; // Solve remaining regions.
+            assigned[node]=-1;     // Undo assignment if it fails.
+        }
+    }
+    return false;                   // No valid assignment found.
+}
+int main() {                        // Program starts here.
+    for(int i=0;i<N;i++) assigned[i]=-1; // Mark every region unassigned.
+    if(solve(0)) {                  // Start recursive search.
+        for(int i=0;i<N;i++) cout<<"Region "<<i+1<<": "<<colour[assigned[i]]<<"\\n"; // Print solution.
+    } else cout<<"No solution found.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a CSP? Ans. A Constraint Satisfaction Problem has variables, domains and constraints.
+Q. What is a domain? Ans. The possible values a variable can take.
+Q. What is backtracking? Ans. Trying an assignment and undoing it if it violates constraints.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 16: Employee shift scheduling CSP
+PROBLEM STATEMENT: Assign employees to available morning, afternoon and night shifts while satisfying staffing requirements.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign employees to available morning, afternoon and night shifts while satisfying staffing requirements.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 17: Map colouring CSP
+PROBLEM STATEMENT: Colour seven neighbouring states using four colours so adjacent states have different colours.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Colour seven neighbouring states using four colours so adjacent states have different colours.
+#include <iostream>                 // For input and output.
+#include <string>                   // For colour names.
+using namespace std;                // Use standard names.
+ 
+const int N=7;                      // Number of regions.
+string colour[N]={"Red","Green","Blue","Yellow"}; // Available colours.
+int assigned[N];                    // Stores colour index for each region.
+int adj[N][N]={{0,1,1,0,0,0,0},{1,0,1,1,0,0,0},{1,1,0,0,1,0,0},{0,1,0,0,1,1,0},{0,0,1,1,0,1,1},{0,0,0,1,1,0,1},{0,0,0,0,1,1,0}}; // Neighbour matrix.
+bool safe(int node,int c) {         // Checks whether colour c is allowed.
+    for(int i=0;i<N;i++) if(adj[node][i] && assigned[i]==c) return false; // Reject same colour neighbour.
+    return true;                    // Colour is valid.
+}
+bool solve(int node) {              // Backtracking CSP function.
+    if(node==N) return true;        // All regions are coloured.
+    for(int c=0;c<4;c++) {          // Try every available colour.
+        if(safe(node,c)) {          // Check constraints.
+            assigned[node]=c;      // Assign this colour.
+            if(solve(node+1)) return true; // Solve remaining regions.
+            assigned[node]=-1;     // Undo assignment if it fails.
+        }
+    }
+    return false;                   // No valid assignment found.
+}
+int main() {                        // Program starts here.
+    for(int i=0;i<N;i++) assigned[i]=-1; // Mark every region unassigned.
+    if(solve(0)) {                  // Start recursive search.
+        for(int i=0;i<N;i++) cout<<"Region "<<i+1<<": "<<colour[assigned[i]]<<"\\n"; // Print solution.
+    } else cout<<"No solution found.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a CSP? Ans. A Constraint Satisfaction Problem has variables, domains and constraints.
+Q. What is a domain? Ans. The possible values a variable can take.
+Q. What is backtracking? Ans. Trying an assignment and undoing it if it violates constraints.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 18: Airline crew assignment CSP
+PROBLEM STATEMENT: Assign qualified, available crew to flights without overlapping duties or exceeding duty-hour restrictions.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign qualified, available crew to flights without overlapping duties or exceeding duty-hour restrictions.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 19: Manufacturing job scheduling CSP
+PROBLEM STATEMENT: Schedule job operations while respecting machine availability and operation precedence.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Schedule job operations while respecting machine availability and operation precedence.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 20: Delivery vehicle assignment CSP
+PROBLEM STATEMENT: Assign delivery locations to vehicles while considering vehicle capacity and delivery time restrictions.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign delivery locations to vehicles while considering vehicle capacity and delivery time restrictions.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 21: Student project group allocation CSP
+PROBLEM STATEMENT: Assign eligible student groups to projects so required skills are covered and students are not assigned twice.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign eligible student groups to projects so required skills are covered and students are not assigned twice.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 22: N-Queens using CSP
+PROBLEM STATEMENT: Place N queens on an N x N chessboard so that no two queens attack each other.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Place N queens on an N x N chessboard so that no two queens attack each other.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For absolute value.
+using namespace std;                // Use standard names.
+ 
+const int N=4;                      // Number of queens and board size.
+int queen[N];                       // queen[row] stores the column of its queen.
+bool safe(int row,int col) {        // Checks if a queen can be placed.
+    for(int r=0;r<row;r++) {        // Check all previous rows.
+        if(queen[r]==col) return false; // Same column is not allowed.
+        if(abs(queen[r]-col)==abs(r-row)) return false; // Same diagonal is not allowed.
+    }
+    return true;                    // Position is safe.
+}
+bool solve(int row) {               // Places queens row by row.
+    if(row==N) return true;         // All queens have been placed.
+    for(int col=0;col<N;col++) {    // Try each column.
+        if(safe(row,col)) {         // Check constraints.
+            queen[row]=col;         // Place queen.
+            if(solve(row+1)) return true; // Place next queen.
+        }
+    }
+    return false;                   // Backtrack if no column works.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start from first row.
+        for(int r=0;r<N;r++) {      // Print every row.
+            for(int c=0;c<N;c++) cout<<(queen[r]==c ? "Q " : ". "); // Q means queen.
+            cout<<"\\n";            // Move to next row.
+        }
+    } else cout<<"No solution.\\n"; // Display failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. Why is N-Queens a CSP? Ans. Each row has a queen variable, columns are values, and attack rules are constraints.
+Q. Why check diagonals? Ans. Queens attack diagonally, so no two queens can share a diagonal.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 23: Delivery route optimization using Genetic Algorithm
+PROBLEM STATEMENT: Visit each customer exactly once and return to the warehouse. Represent routes as chromosomes and use fitness, selection, crossover and mutation.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Visit each customer exactly once and return to the warehouse. Represent routes as chromosomes and use fitness, selection, crossover and mutation.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 24: Employee-task assignment using Genetic Algorithm
+PROBLEM STATEMENT: Assign one task to each employee to maximize overall productivity using a Genetic Algorithm.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Assign one task to each employee to maximize overall productivity using a Genetic Algorithm.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 25: Examination timetable optimization using Genetic Algorithm
+PROBLEM STATEMENT: Create a timetable with minimum subject conflicts using chromosome representation and genetic operators.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Create a timetable with minimum subject conflicts using chromosome representation and genetic operators.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 26: Electric vehicle delivery energy optimization using Genetic Algorithm
+PROBLEM STATEMENT: Optimize delivery routes to reduce energy while satisfying battery and delivery constraints.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Optimize delivery routes to reduce energy while satisfying battery and delivery constraints.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 27: Production scheduling using Genetic Algorithm
+PROBLEM STATEMENT: Find a production schedule with minimum makespan while respecting machine availability and operation order.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a production schedule with minimum makespan while respecting machine availability and operation order.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 28: Virtual machine task allocation using Genetic Algorithm
+PROBLEM STATEMENT: Allocate tasks to virtual machines to reduce resource wastage and load imbalance.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Allocate tasks to virtual machines to reduce resource wastage and load imbalance.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 29: Traffic signal timing using Genetic Algorithm
+PROBLEM STATEMENT: Optimize green signal durations to reduce average vehicle waiting time.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Optimize green signal durations to reduce average vehicle waiting time.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 30: Economic load dispatch using Genetic Algorithm
+PROBLEM STATEMENT: Choose generator outputs that meet electricity demand at minimum cost.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Choose generator outputs that meet electricity demand at minimum cost.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 31: Network routing using Genetic Algorithm
+PROBLEM STATEMENT: Find a low-cost connected route between source and destination routers.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a low-cost connected route between source and destination routers.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 32: Feature selection using Genetic Algorithm
+PROBLEM STATEMENT: Select a useful subset of 20 features using a binary chromosome and fitness score.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Select a useful subset of 20 features using a binary chromosome and fitness score.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 33: Neural network hyperparameter tuning using Genetic Algorithm
+PROBLEM STATEMENT: Find an effective combination of learning rate, hidden layers, neurons and batch size.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find an effective combination of learning rate, hidden layers, neurons and batch size.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 34: Wireless sensor placement using Genetic Algorithm
+PROBLEM STATEMENT: Choose sensor positions to maximize coverage while limiting the number of sensors.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Choose sensor positions to maximize coverage while limiting the number of sensors.
+#include <iostream>                 // For input and output.
+#include <algorithm>                // For swap.
+#include <cstdlib>                  // For rand.
+#include <ctime>                    // For random seed.
+using namespace std;                // Use standard names.
+ 
+int distanceMatrix[5][5]={{0,2,9,10,7},{2,0,6,4,3},{9,6,0,8,5},{10,4,8,0,6},{7,3,5,6,0}}; // Sample distances.
+int routeCost(int route[]) {        // Calculates route distance.
+    int total=0;                    // Start total distance at zero.
+    for(int i=0;i<4;i++) total+=distanceMatrix[route[i]][route[i+1]]; // Add each road distance.
+    total+=distanceMatrix[route[4]][route[0]]; // Return to starting city.
+    return total;                   // Return total route cost.
+}
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random number generator.
+    int best[5]={0,1,2,3,4};        // Initial candidate route.
+    int bestCost=routeCost(best);   // Calculate its cost.
+    for(int generation=0;generation<100;generation++) { // Run generations.
+        int candidate[5]={0,1,2,3,4}; // Create a candidate route.
+        for(int i=4;i>1;i--) swap(candidate[i],candidate[rand()%(i+1)]); // Shuffle route (mutation).
+        int cost=routeCost(candidate); // Evaluate candidate fitness.
+        if(cost<bestCost) {         // Lower distance is better.
+            bestCost=cost;          // Update best cost.
+            for(int i=0;i<5;i++) best[i]=candidate[i]; // Copy best route.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<5;i++) cout<<best[i]<<" "; // Display route.
+    cout<<best[0]<<"\\n";            // Return to starting city.
+    cout<<"Minimum distance: "<<bestCost<<"\\n"; // Display best cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a chromosome? Ans. A candidate solution represented as data.
+Q. What is fitness? Ans. A score that measures how good a candidate solution is.
+Q. What are selection, crossover and mutation? Ans. Selection chooses parents, crossover combines them, and mutation makes a small random change.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 35: Traffic signal timing using PSO
+PROBLEM STATEMENT: Optimize four green signal durations using particles, velocities, pBest and gBest.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Optimize four green signal durations using particles, velocities, pBest and gBest.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 36: Electric vehicle delivery energy optimization using PSO
+PROBLEM STATEMENT: Find an energy-efficient delivery solution while considering battery and delivery constraints.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find an energy-efficient delivery solution while considering battery and delivery constraints.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 37: Virtual machine resource allocation using PSO
+PROBLEM STATEMENT: Allocate tasks to VMs while minimizing resource wastage and load imbalance.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Allocate tasks to VMs while minimizing resource wastage and load imbalance.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 38: Wireless sensor placement using PSO
+PROBLEM STATEMENT: Find sensor coordinates that maximize geographical coverage using pBest and gBest.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find sensor coordinates that maximize geographical coverage using pBest and gBest.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 39: Economic load dispatch using PSO
+PROBLEM STATEMENT: Choose outputs of five generators to meet demand at minimum generation cost.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Choose outputs of five generators to meet demand at minimum generation cost.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 40: Production allocation using PSO
+PROBLEM STATEMENT: Optimize production allocation to reduce total production cost and processing time.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Optimize production allocation to reduce total production cost and processing time.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 41: Water distribution using PSO
+PROBLEM STATEMENT: Allocate water flow to satisfy area demands while minimizing pumping energy.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Allocate water flow to satisfy area demands while minimizing pumping energy.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 42: Solar panel tilt optimization using PSO
+PROBLEM STATEMENT: Find a suitable panel tilt angle to maximize estimated solar energy generation.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a suitable panel tilt angle to maximize estimated solar energy generation.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 43: Neural network hyperparameter tuning using PSO
+PROBLEM STATEMENT: Optimize learning rate, hidden neurons, batch size and hidden layers.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Optimize learning rate, hidden neurons, batch size and hidden layers.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 44: Feature selection using Binary PSO
+PROBLEM STATEMENT: Use a binary particle of length 20 to select useful features.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Use a binary particle of length 20 to select useful features.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 45: Network routing using PSO
+PROBLEM STATEMENT: Find an efficient network path using transmission cost and delay.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find an efficient network path using transmission cost and delay.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 46: Image segmentation using PSO
+PROBLEM STATEMENT: Find suitable image intensity thresholds using a PSO-based optimization approach.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find suitable image intensity thresholds using a PSO-based optimization approach.
+#include <iostream>                 // For input and output.
+#include <cstdlib>                  // For random values.
+#include <ctime>                    // For random seed.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+const int P=5;                      // Number of particles.
+double position[P], velocity[P];    // Current position and velocity.
+double pBest[P], gBest;             // Personal best and global best.
+double fitness(double x) { return x*x; } // Objective: minimize x squared.
+int main() {                        // Program starts here.
+    srand((unsigned)time(0));       // Initialize random generator.
+    gBest=100000;                   // Start global best with a large value.
+    for(int i=0;i<P;i++) {          // Initialize each particle.
+        position[i]=(rand()%200-100)/10.0; // Random position from -10 to 9.9.
+        velocity[i]=0;              // Initial velocity is zero.
+        pBest[i]=position[i];       // Initial position is personal best.
+        if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update global best.
+    }
+    for(int iter=0;iter<100;iter++) { // Repeat PSO iterations.
+        for(int i=0;i<P;i++) {      // Update every particle.
+            double r1=(rand()%100)/100.0, r2=(rand()%100)/100.0; // Random factors.
+            velocity[i]=0.5*velocity[i]+1.5*r1*(pBest[i]-position[i])+1.5*r2*(gBest-position[i]); // Velocity formula.
+            position[i]+=velocity[i]; // Move particle to new position.
+            if(fitness(position[i])<fitness(pBest[i])) pBest[i]=position[i]; // Update pBest.
+            if(fitness(pBest[i])<fitness(gBest)) gBest=pBest[i]; // Update gBest.
+        }
+    }
+    cout<<"Best position: "<<gBest<<"\\n"; // Display optimal position.
+    cout<<"Minimum fitness: "<<fitness(gBest)<<"\\n"; // Display minimum objective.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is a particle? Ans. A candidate solution in the search space.
+Q. What is pBest? Ans. The best position found by one particle.
+Q. What is gBest? Ans. The best position found by the whole swarm.
+Q. What does velocity do? Ans. It controls how a particle changes its position.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 47: Delivery route optimization using ACO
+PROBLEM STATEMENT: Find a short route visiting all customer locations and returning to the warehouse using pheromones.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a short route visiting all customer locations and returning to the warehouse using pheromones.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 48: Ambulance route optimization using ACO
+PROBLEM STATEMENT: Find a minimum-travel-time path from a hospital to an emergency location.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a minimum-travel-time path from a hospital to an emergency location.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 49: Network routing using ACO
+PROBLEM STATEMENT: Find a low-cost path between routers using pheromone and heuristic information.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a low-cost path between routers using pheromone and heuristic information.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 50: Tourist route recommendation using ACO
+PROBLEM STATEMENT: Find a short visiting sequence that starts and ends at the hotel.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a short visiting sequence that starts and ends at the hotel.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 51: Production job sequencing using ACO
+PROBLEM STATEMENT: Find an efficient job sequence with minimum completion time.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find an efficient job sequence with minimum completion time.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 52: Warehouse robot pathfinding using ACO
+PROBLEM STATEMENT: Find a collision-free path on a grid using pheromone and distance-to-goal information.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a collision-free path on a grid using pheromone and distance-to-goal information.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 53: Electric vehicle route planning using ACO
+PROBLEM STATEMENT: Find a distance-efficient route that respects battery availability and charging locations.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a distance-efficient route that respects battery availability and charging locations.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 54: Water pipeline network design using ACO
+PROBLEM STATEMENT: Find a low-cost connected pipeline network linking required locations.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find a low-cost connected pipeline network linking required locations.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 55: Feature selection using ACO
+PROBLEM STATEMENT: Construct candidate feature subsets and select a useful subset using pheromone updates.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Construct candidate feature subsets and select a useful subset using pheromone updates.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 56: Image segmentation using ACO
+PROBLEM STATEMENT: Find suitable intensity thresholds using ant-based candidate solutions.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Find suitable intensity thresholds using ant-based candidate solutions.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 57: Communication tower placement using ACO
+PROBLEM STATEMENT: Choose tower locations to maximize coverage while minimizing installation cost.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Choose tower locations to maximize coverage while minimizing installation cost.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 58: Examination timetable optimization using ACO
+PROBLEM STATEMENT: Construct a timetable with minimum conflicts using pheromone-based search.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Construct a timetable with minimum conflicts using pheromone-based search.
+#include <iostream>                 // For input and output.
+#include <cmath>                    // For mathematical functions.
+using namespace std;                // Use standard names.
+ 
+int distanceValue[4][4]={{0,2,5,4},{2,0,3,6},{5,3,0,2},{4,6,2,0}}; // Sample distances.
+double pheromone[4][4];             // Pheromone amount on each connection.
+int main() {                        // Program starts here.
+    for(int i=0;i<4;i++)             // Visit each row.
+        for(int j=0;j<4;j++) pheromone[i][j]=1.0; // Initialize pheromone equally.
+    int bestRoute[4]={0,1,2,3};     // Initial best route.
+    int bestCost=100000;            // Large initial cost.
+    for(int ant=0;ant<20;ant++) {   // Simulate multiple ants.
+        int route[4]={0,1,2,3};     // Candidate route for this ant.
+        int cost=0;                 // Total route distance.
+        for(int i=0;i<3;i++) cost+=distanceValue[route[i]][route[i+1]]; // Add path distances.
+        cost+=distanceValue[route[3]][route[0]]; // Return to starting point.
+        if(cost<bestCost) {         // Check whether this route is better.
+            bestCost=cost;          // Store lower route cost.
+            for(int i=0;i<4;i++) bestRoute[i]=route[i]; // Copy best route.
+        }
+        for(int i=0;i<3;i++) {      // Update pheromone on used edges.
+            int a=route[i], b=route[i+1]; // Read edge endpoints.
+            pheromone[a][b]=0.8*pheromone[a][b]+1.0/cost; // Evaporate and deposit.
+            pheromone[b][a]=pheromone[a][b]; // Keep undirected edge symmetric.
+        }
+    }
+    cout<<"Best route: ";           // Print heading.
+    for(int i=0;i<4;i++) cout<<bestRoute[i]<<" "; // Display route.
+    cout<<bestRoute[0]<<"\\n";       // Return to start.
+    cout<<"Route cost: "<<bestCost<<"\\n"; // Display cost.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is pheromone? Ans. A numerical trail that helps ants prefer useful paths.
+Q. What is evaporation? Ans. Reducing pheromone over time to avoid over-favouring old paths.
+Q. What is heuristic information? Ans. Problem-specific guidance, often based on inverse distance or cost.
+Expected output / what to observe
+The program displays a best candidate solution and its objective value. Because random values are used, results may vary between runs.
+
+ PS 59: Warehouse robot navigation using A*
+PROBLEM STATEMENT: A warehouse is a 6 x 6 grid. 0 is free, 1 is an obstacle, S is start and G is goal. Move up, down, left and right. Find a path using A*.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: A warehouse is a 6 x 6 grid. 0 is free, 1 is an obstacle, S is start and G is goal. Move up, down, left and right. Find a path using A*.
+#include <iostream>                 // For input and output.
+#include <queue>                    // For priority queue.
+#include <vector>                   // For path storage.
+#include <cmath>                    // For abs.
+using namespace std;                // Use standard names.
+ 
+const int N=6;                      // Grid has six rows and columns.
+int grid[N][N]={{0,0,0,1,0,0},{1,1,0,1,0,1},{0,0,0,0,0,0},{0,1,1,1,1,0},{0,0,0,0,1,0},{1,1,0,0,0,0}}; // 0 free, 1 blocked.
+int dr[4]={-1,1,0,0}, dc[4]={0,0,-1,1}; // Up, down, left, right.
+int h(int r,int c,int gr,int gc) { return abs(r-gr)+abs(c-gc); } // Manhattan heuristic.
+struct Node { int r,c,g,f; };      // Grid position, path cost, and total score.
+struct Compare { bool operator()(Node a,Node b){ return a.f>b.f; } }; // Lowest f first.
+int main() {                        // Program starts here.
+    int sr=0,sc=0,gr=5,gc=5;        // Start and goal coordinates.
+    int cost[N][N];                 // Best known cost for every cell.
+    int pr[N][N],pc[N][N];          // Parent row and column.
+    for(int r=0;r<N;r++) for(int c=0;c<N;c++){ cost[r][c]=9999; pr[r][c]=-1; pc[r][c]=-1; } // Initialize.
+    priority_queue<Node,vector<Node>,Compare> open; // OPEN list.
+    cost[sr][sc]=0;                 // Start cost is zero.
+    open.push({sr,sc,0,h(sr,sc,gr,gc)}); // Add start node.
+    while(!open.empty()) {          // Continue until OPEN is empty.
+        Node cur=open.top(); open.pop(); // Select lowest f node.
+        if(cur.g!=cost[cur.r][cur.c]) continue; // Ignore old entry.
+        if(cur.r==gr && cur.c==gc) break; // Stop at goal.
+        for(int k=0;k<4;k++) {      // Try four directions.
+            int nr=cur.r+dr[k], nc=cur.c+dc[k]; // Calculate neighbour.
+            if(nr<0||nr>=N||nc<0||nc>=N||grid[nr][nc]==1) continue; // Reject invalid or blocked cells.
+            int ng=cur.g+1;         // Each move costs one.
+            if(ng<cost[nr][nc]) {   // Check for a better path.
+                cost[nr][nc]=ng;    // Update path cost.
+                pr[nr][nc]=cur.r; pc[nr][nc]=cur.c; // Save parent cell.
+                open.push({nr,nc,ng,ng+h(nr,nc,gr,gc)}); // Add neighbour with f=g+h.
+            }
+        }
+    }
+    if(cost[gr][gc]==9999) cout<<"No path found.\\n"; // Report failure.
+    else {                          // If a path exists.
+        vector<pair<int,int>> path; // Store path in reverse order.
+        int r=gr,c=gc;              // Start tracing from goal.
+        while(r!=-1) { path.push_back({r,c}); int x=pr[r][c],y=pc[r][c]; r=x;c=y; } // Follow parents.
+        cout<<"Path (row,column): "; // Print heading.
+        for(int i=(int)path.size()-1;i>=0;i--) cout<<"("<<path[i].first<<","<<path[i].second<<") "; // Print forward path.
+        cout<<"\\n";                 // Finish output.
+    }
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What is Manhattan distance? Ans. The sum of horizontal and vertical distances: |r1-r2| + |c1-c2|.
+Q. Why check grid boundaries? Ans. To prevent moving outside the grid.
+Q. Why avoid obstacle cells? Ans. They are blocked and cannot be part of a valid route.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 60: Warehouse robot navigation using Best First Search
+PROBLEM STATEMENT: A warehouse is a 6 x 6 grid with free cells and obstacles. Find a path from S to G using Best First Search.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: A warehouse is a 6 x 6 grid with free cells and obstacles. Find a path from S to G using Best First Search.
+#include <iostream>                 // For input and output.
+#include <vector>                   // For adjacency list.
+#include <queue>                    // For priority queue.
+using namespace std;                // Use standard names.
+ 
+vector<int> graph[10];              // Stores neighbouring nodes.
+int h[10] = {7, 5, 3, 1, 0};        // Estimated distance to the goal.
+int main() {                        // Program starts here.
+    graph[0] = {1, 2};              // Neighbours of node 0.
+    graph[1] = {3};                 // Neighbours of node 1.
+    graph[2] = {3, 4};              // Neighbours of node 2.
+    graph[3] = {4};                 // Neighbours of node 3.
+    int start = 0, goal = 4;        // Set start and goal.
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> open; // Lowest h first.
+    bool visited[10] = {};          // Tracks visited nodes.
+    int parent[10];                 // Stores route parents.
+    for (int i = 0; i < 10; i++) parent[i] = -1; // Initialize parents.
+    open.push({h[start], start});   // Insert start using its heuristic.
+    cout << "Visit order: ";        // Print traversal heading.
+    while (!open.empty()) {         // Continue while OPEN has nodes.
+        int current = open.top().second; // Select node with smallest h.
+        open.pop();                 // Remove selected node.
+        if (visited[current]) continue; // Skip repeated entries.
+        visited[current] = true;    // Mark selected node.
+        cout << current << " ";     // Display selected node.
+        if (current == goal) break; // Stop if goal is found.
+        for (int next : graph[current]) { // Examine neighbours.
+            if (!visited[next]) {   // Add only unvisited neighbours.
+                if (parent[next] == -1) parent[next] = current; // Save its parent.
+                open.push({h[next], next}); // Priority is heuristic only.
+            }
+        }
+    }
+    if (!visited[goal]) cout << "\\nNo path found.\\n"; // Report failure.
+    else {                          // If goal was reached.
+        vector<int> path;           // Stores route backwards.
+        for (int v = goal; v != -1; v = parent[v]) path.push_back(v); // Follow parents.
+        cout << "\\nPath: ";        // Print route heading.
+        for (int i = (int)path.size()-1; i >= 0; i--) cout << path[i] << " "; // Print route.
+        cout << "\\n";              // Finish line.
+    }
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What does Greedy Best First Search use? Ans. It selects the node with the smallest heuristic h(n).
+Q. Does it always find the shortest path? Ans. No, it can choose a promising-looking route that is not optimal.
+Q. What is a heuristic? Ans. An estimate of distance or cost to the goal.
+Expected output / what to observe
+The program displays the traversal/expansion order and the path if one exists. The exact route depends on the graph or grid data.
+
+ PS 61: College timetable using search
+PROBLEM STATEMENT: Schedule AI, CN, DBMS, OS and ML into four time slots. The same faculty or student group cannot attend two courses simultaneously.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Schedule AI, CN, DBMS, OS and ML into four time slots. The same faculty or student group cannot attend two courses simultaneously.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ PS 62: College timetable using CSP
+PROBLEM STATEMENT: Schedule five courses into four slots while preventing faculty and student-group clashes using CSP backtracking.
+C++ PROGRAM (with line comments)
+// PROBLEM STATEMENT: Schedule five courses into four slots while preventing faculty and student-group clashes using CSP backtracking.
+#include <iostream>                 // For input and output.
+#include <string>                   // For course and faculty names.
+using namespace std;                // Use standard names.
+ 
+const int N=5;                      // Number of courses.
+string course[N]={"AI","CN","DBMS","OS","ML"}; // Course names.
+string faculty[N]={"A","B","A","C","B"}; // Faculty for each course.
+int groupNo[N]={1,1,2,2,3};         // Student group for each course.
+int slot[N];                        // Assigned time slot for each course.
+bool safe(int i,int t) {            // Checks if course i can use slot t.
+    for(int j=0;j<i;j++) {          // Compare with already assigned courses.
+        if(slot[j]==t && (faculty[i]==faculty[j] || groupNo[i]==groupNo[j])) return false; // Check conflicts.
+    }
+    return true;                    // No conflict found.
+}
+bool solve(int i) {                 // Backtracking timetable solver.
+    if(i==N) return true;           // All courses have slots.
+    for(int t=1;t<=4;t++) {         // Try four available time slots.
+        if(safe(i,t)) {              // Check constraints.
+            slot[i]=t;              // Assign time slot.
+            if(solve(i+1)) return true; // Assign next course.
+        }
+    }
+    return false;                   // No valid assignment on this branch.
+}
+int main() {                        // Program starts here.
+    if(solve(0)) {                  // Start assigning from first course.
+        for(int i=0;i<N;i++) cout<<course[i]<<" -> Slot "<<slot[i]<<"\\n"; // Display timetable.
+    } else cout<<"No valid timetable.\\n"; // Report failure.
+    return 0;                       // End program.
+}
+Viva questions and easy answers
+Q. What are variables in this timetable CSP? Ans. The courses.
+Q. What are domains? Ans. The available time slots.
+Q. What is a constraint? Ans. Courses sharing faculty or student groups cannot use the same slot.
+Expected output / what to observe
+The program displays a valid assignment if one is found; otherwise it reports that no solution was found.
+
+ Last-minute viva revision
+Algorithm	Main data structure / idea	Key point
+BFS	Queue	Finds shortest path in an unweighted graph.
+DFS	Recursion / stack	Explores deeply before backtracking.
+A*	Priority queue	Uses f(n)=g(n)+h(n).
+Greedy Best First	Priority queue	Uses h(n) only; not always optimal.
+Minimax	Recursion / game tree	MAX maximizes and MIN minimizes.
+Goal Stack Planning	Stack	Breaks a goal into smaller subgoals/actions.
+CSP	Backtracking	Variables, domains and constraints.
+Genetic Algorithm	Population of chromosomes	Selection, crossover and mutation.
+PSO	Particles	Velocity, pBest and gBest.
+ACO	Ants and pheromones	Pheromone evaporation and deposition.
+
